@@ -1,6 +1,7 @@
 const byId = id => document.getElementById(id);
 const specs = [
-  ["height","Vertical height",30],["thickness","Panel thickness","3/4"],
+  ["height","Tapered section height",30],["thickness","Panel thickness","3/4"],
+  ["corniceHeight","Top cornice height",3],["mantelHeight","Bottom mantel height",6],
   ["width","Bottom width",36],["depth","Bottom depth",20],
   ["side","Side taper (deg)",7],["front","Front taper (deg)",10],
   ["topWidth","Top width",0],["topDepth","Top depth",0]
@@ -30,12 +31,17 @@ function update() {
       byId(id).value=Number(model[id].toPrecision(14));
     byId("error").textContent="";
     byId("results").hidden=false;
-    byId("bevel").textContent="Blade bevel  "+model.bevel.toFixed(3)+" deg";
+    byId("bevel").textContent="Taper corner bevel  "+model.bevel.toFixed(3)+" deg";
+    byId("overall").textContent="Overall height: "+format(model.totalHeight)+(unit===1?" in":" mm");
     const rows=byId("rows"); rows.replaceChildren();
-    for(const [label,bottom,top,rise,angle,offset] of [
-      ["Front (1)",model.width,model.topWidth,model.frontRise,model.frontCut,model.sideRun],
-      ["Side (2 mirrored)",model.depth,model.topDepth,model.sideRise,model.sideCut,model.frontRun]
-    ]) {
+    for(const section of model.sections) {
+      const tapered=section.name==="Taper";
+      addRow(section.name+" front (1)",section.width,section.topWidth,tapered ? model.frontRise : section.height,
+        tapered ? model.frontCut : 0,tapered ? model.sideRun : 0);
+      addRow(section.name+" side (2 mirrored)",section.depth,section.topDepth,tapered ? model.sideRise : section.height,
+        tapered ? model.sideCut : 0,tapered ? model.frontRun : 0);
+    }
+    function addRow(label,bottom,top,rise,angle,offset) {
       const row=rows.insertRow();
       for(const cell of [label,format(bottom),format(top),format(rise),angle.toFixed(3)+" deg",format(offset)])
         row.insertCell().textContent=cell;

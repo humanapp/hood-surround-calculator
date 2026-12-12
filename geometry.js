@@ -6,8 +6,10 @@ function lengthValue(text) {
 }
 
 /** Solve outside-face dimensions in one consistent length unit. Tapers are degrees from vertical. */
-function solve({height, width, depth, thickness, side, front, topWidth, topDepth, mode}) {
+function solve({height, width, depth, thickness, side, front, topWidth, topDepth, mode, mantelHeight=0, corniceHeight=0}) {
   const rad = Math.PI / 180;
+  if (![mantelHeight,corniceHeight].every(value => Number.isFinite(value) && value >= 0))
+    throw Error("Enter a height of zero or more for each rectangular section.");
   if (![height,width,depth,thickness].every(value => Number.isFinite(value) && value > 0))
     throw Error("Enter positive dimensions and panel thickness.");
   if (mode === "top") {
@@ -28,7 +30,15 @@ function solve({height, width, depth, thickness, side, front, topWidth, topDepth
     throw Error("The top opening closes. Reduce the taper or thickness, or enlarge the base.");
   const frontRise = Math.hypot(height, frontRun);
   const sideRise = Math.hypot(height, sideRun);
-  return {height,width,depth,side,front,topWidth,topDepth,sideInset,frontInset,sideRun,frontRun,frontRise,sideRise,
+  function band(name, bottom, height, width, depth) {
+    return {name,bottom,height,width,depth,topWidth:width,topDepth:depth,sideInset:thickness,frontInset:thickness};
+  }
+  const sections = [
+    band("Mantel",0,mantelHeight,width,depth),
+    {name:"Taper",bottom:mantelHeight,height,width,depth,topWidth,topDepth,sideInset,frontInset},
+    band("Cornice",mantelHeight+height,corniceHeight,topWidth,topDepth)
+  ].filter(section => section.height > 0);
+  return {sections,totalHeight:mantelHeight+height+corniceHeight,height,width,depth,side,front,topWidth,topDepth,sideInset,frontInset,sideRun,frontRun,frontRise,sideRise,
     frontCut: Math.atan2(sideRun, frontRise) / rad, sideCut: Math.atan2(frontRun, sideRise) / rad,
     bevel: 45 - Math.asin(Math.sin(side * rad) * Math.sin(front * rad)) / (2 * rad)};
 }

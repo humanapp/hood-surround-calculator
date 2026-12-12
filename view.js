@@ -8,7 +8,7 @@ function draw() {
   canvas.height = height * ratio;
   pen.scale(ratio, ratio);
   if (!model) return;
-  const {width:base,depth,height:rise,topWidth,topDepth,sideInset,frontInset} = model;
+  const {width:base,depth,totalHeight:rise} = model;
   const gap = document.querySelector("#explode").checked ? base * .19 : 0;
   const scale = Math.min(width,height) * .8 * zoom / Math.hypot(base + 2*gap,rise,depth);
   function project([across,up,out]) {
@@ -20,16 +20,17 @@ function draw() {
       forward*Math.cos(pitch)+up*Math.sin(pitch)];
   }
   const faces = [];
-  for (const part of [-1,0,1]) {
+  function addPanel(section, part) {
+    const {topWidth,topDepth,sideInset,frontInset} = section;
     function corners(inner) {
       const points = [];
       for (const level of [0,1]) {
-        const half = (level ? topWidth : base)/2 - inner*sideInset;
-        const nose = (level ? topDepth : depth) - inner*frontInset;
+        const half = (level ? topWidth : section.width)/2 - inner*sideInset;
+        const nose = (level ? topDepth : section.depth) - inner*frontInset;
         const edge = part ? [[part*half,0],[part*half,nose]] : [[-half,nose],[half,nose]];
         if (level) edge.reverse();
         for (const [across,out] of edge)
-          points.push(project([across+part*gap,level*rise,out+(part ? 0 : gap)]));
+          points.push(project([across+part*gap,section.bottom+level*section.height,out+(part ? 0 : gap)]));
       }
       return points;
     }
@@ -37,13 +38,17 @@ function draw() {
     function face(points,color,label="") {
       faces.push({points,color,label,order:points.reduce((sum,p)=>sum+p[2],0)/4});
     }
-    face(outer,part ? "#bca483" : "#dfc9a6",part ? (part<0?"Left":"Right") : "Front");
+    const tapered = section.name === "Taper";
+    const label = tapered ? (part ? (part<0?"Left":"Right") : "Front") : section.name;
+    face(outer,part ? "#bca483" : "#dfc9a6",tapered || (!part && section.height*scale>16) ? label : "");
     face(inner,"#b2a188");
     outer.forEach((point,index)=>{
       const next = (index+1)%4;
       face([point,outer[next],inner[next],inner[index]],"#f4dfbd");
     });
   }
+  for (const section of model.sections)
+    for (const part of [-1,0,1]) addPanel(section,part);
   for (const {points,color,label} of faces.sort((first,second)=>first.order-second.order)) {
     pen.beginPath();
     points.forEach(([across,down],index)=>index ? pen.lineTo(across,down) : pen.moveTo(across,down));

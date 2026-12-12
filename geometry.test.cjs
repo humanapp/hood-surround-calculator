@@ -24,3 +24,19 @@ test("Fraction entry",()=>{
   near(lengthValue("7 3/8"),7.375);near(lengthValue("3/4"),.75);
   assert.ok(Number.isNaN(lengthValue("")));
 });
+test("Rectangular sections share taper footprints and stack independently",()=>{
+  for(const mantelHeight of [0,6]) for(const corniceHeight of [0,3]) {
+    const result=solve({...defaults,mantelHeight,corniceHeight});
+    assert.equal(result.totalHeight,30+mantelHeight+corniceHeight);
+    assert.equal(result.sections.length,1+Number(mantelHeight>0)+Number(corniceHeight>0));
+    const taper=result.sections.find(section=>section.name==="Taper");
+    assert.equal(taper.bottom,mantelHeight);
+    if(mantelHeight) assert.deepEqual([result.sections[0].topWidth,result.sections[0].topDepth],[taper.width,taper.depth]);
+    if(corniceHeight) {
+      const top=result.sections.at(-1);
+      assert.deepEqual([top.width,top.depth,top.bottom],[taper.topWidth,taper.topDepth,taper.bottom+taper.height]);
+    }
+  }
+  assert.throws(()=>solve({...defaults,mantelHeight:-1}));
+  assert.throws(()=>solve({...defaults,corniceHeight:NaN}));
+});
