@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chimney breast | Workshop geometry</title><link rel="stylesheet" href="style.css"></head>
+<body><header><strong>Workshop geometry</strong><span>Panel layout tool</span></header><main><h1>Chimney breast calculator</h1><p>Three mitered panels against a flat back wall. Enter outside dimensions.</p>
+<div class="layout"><section><h2>Geometry</h2><div class="fields" id="fields">
+<label>Units<select id="unit"><option value="1">Inches</option><option value="25.4">Millimeters</option></select></label>
+<label>Input method<select id="mode"><option value="angle">Taper angles</option><option value="top">Top dimensions</option></select></label>
+</div><p class="hint">Tapers lean inward from vertical. Inch inputs accept decimals, fractions and mixed numbers.</p>
+<label class="check"><input id="fraction" type="checkbox"> Round lengths to 1/32 in</label></section>
+<section class="preview"><div class="bar"><h2>Assembly</h2><div><label><input type="checkbox" id="explode"> Explode</label> <button id="reset">Reset view</button></div></div><canvas id="view" tabindex="0" aria-label="3D shell. Arrow keys orbit, plus and minus zoom."></canvas><div class="caption">Drag to orbit &nbsp; / &nbsp; Scroll to zoom</div></section></div>
+<p id="error" role="alert"></p><section id="results"><div class="bar"><h2>Panel cut sheet</h2><strong id="bevel"></strong></div><p>Blade bevel is measured from vertical with the outside face flat on the saw table.</p><div class="scroll"><table><thead><tr><th>Outside face</th><th>Bottom</th><th>Top</th><th>Face rise</th><th>Cut off square</th><th>Sled offset</th></tr></thead><tbody id="rows"></tbody></table></div><p id="note"></p><p class="hint">Measure face rise perpendicular to the bottom edge. Mark the front panel inward on both ends and each side inward at the front only. The back edges stay square.</p></section></main><script src="geometry.js"></script><script src="view.js"></script><script src="app.js"></script></body></html>
