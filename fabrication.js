@@ -32,7 +32,7 @@ function assemblyPanels(model) {
 }
 
 /** Lay out one solid in the plane of its outside face, with its first rip parallel to blank Y. */
-function layoutPanel(panel,thickness,allowance,kerf,spacing) {
+function layoutPanel(panel,thickness,allowance,kerf,spacing,quarterInch=.25) {
   const {outer,inner,name,section}=panel;
   const reference=name==="Left"?1:3;
   const lower=reference===1?1:0, upper=reference===1?2:3;
@@ -62,10 +62,16 @@ function layoutPanel(panel,thickness,allowance,kerf,spacing) {
     return {edge,next,inward,setback,bevel:tilt*degrees,skew:skew*degrees,sled,setup,
       label:labels[edge],kerf:kerf/Math.cos(tilt)};
   });
-  const margin=allowance+Math.max(...cuts.map(cut=>cut.kerf));
-  const rough=minimum.map(size=>size+2*margin);
+  const clearance=Math.max(...cuts.map(cut=>cut.kerf));
+  const rough=minimum.map(size=>{
+    const required=size+2*clearance;
+    const nearest=Math.round((required+2*allowance)/quarterInch);
+    return quarterInch*Math.max(nearest,Math.ceil(required/quarterInch-1e-12));
+  });
   for(const point of [...outside,...inside])
-    for(const axis of [0,1]) point[axis]+=margin-bounds[axis][0];
+    for(const axis of [0,1]) point[axis]+=(rough[axis]-minimum[axis])/2-bounds[axis][0];
+  for(const cut of cuts)
+    cut.marks=blankMarks(outside[cut.edge],outside[cut.next],rough);
   const referenceLength=Math.hypot(...subtract(outside[upper],outside[lower]));
   const rotation=cuts[1].skew/degrees;
   const span=referenceLength*Math.cos(rotation);
@@ -73,6 +79,24 @@ function layoutPanel(panel,thickness,allowance,kerf,spacing) {
     ?"Stop spacing or rotation exceeds the usable datum projection. Shorten the spacing or redesign the carrier.":"";
   return {panel,outside,inside,minimum,rough,cuts,referenceLength,warning,
     rotation:cuts[1].skew,offset:spacing*Math.tan(rotation)};
+}
+
+/** Extend an outside-face line to both blank edges and measure along each edge from its nearest corner. */
+function blankMarks(start,end,rough) {
+  const direction=subtract(end,start);
+  return [-1,1].map(sign=>{
+    const travel=direction.map(value=>sign*value);
+    const times=travel.map((value,axis)=>value===0?Infinity:((value>0?rough[axis]:0)-start[axis])/value);
+    const axis=times[0]<times[1]?0:1;
+    const other=1-axis;
+    const point=start.map((value,index)=>Math.max(0,Math.min(rough[index],value+times[axis]*travel[index])));
+    point[axis]=travel[axis]>0?rough[axis]:0;
+    const corner=point.slice();
+    corner[other]=point[other]<=rough[other]/2?0:rough[other];
+    const edge=axis===0?(point[0]?"right":"left"):(point[1]?"top":"bottom");
+    const cornerName=(corner[1]?"top":"bottom")+"-"+(corner[0]?"right":"left");
+    return {point,corner,edge,cornerName,distance:Math.abs(point[other]-corner[other])};
+  });
 }
 
 /** Clip the current outside-face outline to the retained side of a cut. */

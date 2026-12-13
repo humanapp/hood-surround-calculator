@@ -40,6 +40,20 @@ for(const [side,front] of [[0,0],[7,10],[20,0],[0,20],[9,17]]) {
     for(const panel of panels) {
       const plan=layoutPanel(panel,.75,.25,.125,12);
       const [width,height]=plan.rough;
+      for(const [axis,size] of plan.rough.entries()) {
+        near(size*4,Math.round(size*4));
+        const target=plan.minimum[axis]+2*(.25+Math.max(...plan.cuts.map(cut=>cut.kerf)));
+        near(size,Math.round(target*4)/4);
+      }
+      for(const cut of plan.cuts) {
+        const start=plan.outside[cut.edge];
+        for(const mark of cut.marks) {
+          near((mark.point[0]-start[0])*cut.inward[0]+(mark.point[1]-start[1])*cut.inward[1],0);
+          assert.ok(mark.point.some((value,axis)=>value===0 || value===plan.rough[axis]));
+          near(mark.distance,Math.min(...[[0,0],[width,0],[width,height],[0,height]].map(corner=>
+            Math.hypot(mark.point[0]-corner[0],mark.point[1]-corner[1]))));
+        }
+      }
       let stock=[[0,0],[width,0],[width,height],[0,height]];
       for(const point of [...plan.outside,...plan.inside])
         assert.ok(point[0]>=0 && point[0]<=width && point[1]>=0 && point[1]<=height);
