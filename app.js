@@ -18,6 +18,7 @@ function saveSettings() {
   try {
     localStorage.setItem(settingsKey,JSON.stringify({
       fields,unit,mode:byId("mode").value,fraction:byId("fraction").checked,
+      planner:Object.fromEntries(plannerFields.map(id=>[id,byId(id).value])),
       explode:byId("explode").checked,yaw,pitch,zoom
     }));
   } catch {
@@ -34,6 +35,10 @@ function restoreSettings() {
     byId("unit").value=String(unit);
     byId("mode").value=saved.mode;
     for (const [id] of specs) byId(id).value=saved.fields[id];
+    for(const id of plannerLengths) byId(id).value=String(lengthValue(byId(id).value)*unit);
+    for(const id of plannerFields)
+      if(typeof saved.planner?.[id]==="string" && Number.isFinite(lengthValue(saved.planner[id])))
+        byId(id).value=saved.planner[id];
     byId("fraction").checked=saved.fraction===true;
     byId("explode").checked=saved.explode===true;
     if (Number.isFinite(saved.yaw) && Math.abs(saved.pitch)<=1.5 && saved.zoom>=.35 && saved.zoom<=4) {
@@ -44,7 +49,7 @@ function restoreSettings() {
   }
 }
 function format(value) {
-  if (unit!==1 || !byId("fraction").checked) return Number(value.toFixed(3)).toString();
+  if (unit!==1 || !byId("fraction").checked) return Number(value.toFixed(Number(byId("digits").value))).toString();
   const ticks=Math.round(value*32), whole=Math.floor(ticks/32);
   let numerator=ticks%32, denominator=32;
   if (!numerator) return String(whole);
@@ -72,6 +77,7 @@ function update() {
         tapered ? model.frontCut : 0,tapered ? model.sideRun : 0);
       addRow(section.name+" side (2 mirrored)",section.depth,section.topDepth,tapered ? model.sideRise : section.height,
         tapered ? model.sideCut : 0,tapered ? model.frontRun : 0);
+      if(!tapered) addRow(section.name+" back (1)",section.width-2*model.thickness,section.width-2*model.thickness,section.height,0,0);
     }
     function addRow(label,bottom,top,rise,angle,offset) {
       const row=rows.insertRow();
@@ -82,12 +88,13 @@ function update() {
   } catch(error) {
     model=null; byId("error").textContent=error.message; byId("results").hidden=true;
   }
+  renderPlanner();
   draw();
   saveSettings();
 }
 byId("unit").onchange=()=>{
   const next=Number(byId("unit").value);
-  for(const [id] of specs.filter(([key])=>!["side","front"].includes(key))) {
+  for(const id of [...specs.map(([key])=>key).filter(key=>!["side","front"].includes(key)),...plannerLengths]) {
     const value=lengthValue(byId(id).value);
     if(Number.isFinite(value)) byId(id).value=Number((value*next/unit).toPrecision(14));
   }
@@ -95,6 +102,10 @@ byId("unit").onchange=()=>{
 };
 byId("fields").oninput=event=>{if(event.target.id!=="unit") update()};
 byId("fraction").onchange=update;
+for(const id of plannerFields) byId(id).oninput=update;
+byId("panel").onchange=()=>{completedCuts=0;renderPlanner();draw()};
+byId("prev").onclick=()=>{completedCuts--;renderPlanner()};
+byId("next").onclick=()=>{completedCuts++;renderPlanner()};
 byId("explode").addEventListener("change",saveSettings);
 byId("reset").addEventListener("click",saveSettings);
 for (const eventName of ["lostpointercapture","wheel","keydown"])

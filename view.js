@@ -20,35 +20,22 @@ function draw() {
       forward*Math.cos(pitch)+up*Math.sin(pitch)];
   }
   const faces = [];
-  function addPanel(section, part) {
-    const {topWidth,topDepth,sideInset,frontInset} = section;
-    function corners(inner) {
-      const points = [];
-      for (const level of [0,1]) {
-        const half = (level ? topWidth : section.width)/2 - inner*sideInset;
-        const nose = (level ? topDepth : section.depth) - inner*frontInset;
-        const edge = part ? [[part*half,0],[part*half,nose]] : [[-half,nose],[half,nose]];
-        if (level) edge.reverse();
-        for (const [across,out] of edge)
-          points.push(project([across+part*gap,section.bottom+level*section.height,out+(part ? 0 : gap)]));
-      }
-      return points;
-    }
-    const outer = corners(0), inner = corners(1);
+  function addPanel(panel) {
+    const shift={Left:[-gap,0],Right:[gap,0],Front:[0,gap],Back:[0,-gap]}[panel.name];
+    const transform=([across,up,out])=>project([across+shift[0],up,out+shift[1]]);
+    const outer=panel.outer.map(transform),inner=panel.inner.map(transform);
+    const selected=panel.id===document.querySelector("#panel").value;
     function face(points,color,label="") {
       faces.push({points,color,label,order:points.reduce((sum,p)=>sum+p[2],0)/4});
     }
-    const tapered = section.name === "Taper";
-    const label = tapered ? (part ? (part<0?"Left":"Right") : "Front") : section.name;
-    face(outer,part ? "#bca483" : "#dfc9a6",tapered || (!part && section.height*scale>16) ? label : "");
-    face(inner,"#b2a188");
+    face(outer,selected?"#65ac9a":panel.name==="Front"?"#dfc9a6":"#bca483",panel.id);
+    face(inner,selected?"#579282":"#b2a188");
     outer.forEach((point,index)=>{
       const next = (index+1)%4;
       face([point,outer[next],inner[next],inner[index]],"#f4dfbd");
     });
   }
-  for (const section of model.sections)
-    for (const part of [-1,0,1]) addPanel(section,part);
+  for (const panel of assemblyPanels(model)) addPanel(panel);
   for (const {points,color,label} of faces.sort((first,second)=>first.order-second.order)) {
     pen.beginPath();
     points.forEach(([across,down],index)=>index ? pen.lineTo(across,down) : pen.moveTo(across,down));

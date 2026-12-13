@@ -38,7 +38,9 @@ function solve({height, width, depth, thickness, side, front, topWidth, topDepth
     {name:"Taper",bottom:mantelHeight,height,width,depth,topWidth,topDepth,sideInset,frontInset},
     band("Cornice",mantelHeight+height,corniceHeight,topWidth,topDepth)
   ].filter(section => section.height > 0);
-  return {sections,totalHeight:mantelHeight+height+corniceHeight,height,width,depth,side,front,topWidth,topDepth,sideInset,frontInset,sideRun,frontRun,frontRise,sideRise,
+  if (sections.some(section=>section.name!=="Taper" && section.depth<=2*thickness))
+    throw Error("Collar depth must leave room between its front and back rails.");
+  return {thickness,sections,totalHeight:mantelHeight+height+corniceHeight,height,width,depth,side,front,topWidth,topDepth,sideInset,frontInset,sideRun,frontRun,frontRise,sideRise,
     frontCut: Math.atan2(sideRun, frontRise) / rad, sideCut: Math.atan2(frontRun, sideRise) / rad,
     bevel: 45 - Math.asin(Math.sin(side * rad) * Math.sin(front * rad)) / (2 * rad)};
 }
